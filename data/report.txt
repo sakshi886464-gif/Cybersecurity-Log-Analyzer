@@ -1,0 +1,7 @@
+OVERALL THREAT SUMMARY
+----------------------
+Brute Force Attacks: 1
+Port Scans: 1
+Suspicious Logins: 1
+Total Threats Detected: 3
+Security Status: THREATS DETECTED
