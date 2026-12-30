@@ -53,3 +53,33 @@ This project was developed to practice Python programming and understand basic c
 
 ## Author
 Sakshi
+### Sample Output
+
+```text
+BRUTE FORCE DETECTION
+Possible Brute Force Attack
+IP: 192.168.1.10
+Failed Attempts: 3
+Risk Score: 60/100
+Severity: HIGH
+
+PORT SCAN DETECTION
+Possible Port Scan
+IP: 192.168.1.50
+Ports Scanned: 6
+Risk Score: 60/100
+Severity: HIGH
+
+SUSPICIOUS LOGIN DETECTION
+IP: 192.168.1.60
+Username: admin
+Risk Score: 60/100
+Severity: HIGH
+
+OVERALL THREAT SUMMARY
+Brute Force Attacks: 1
+Port Scans: 1
+Suspicious Logins: 1
+Total Threats Detected: 3
+Security Status: THREATS DETECTED
+```
