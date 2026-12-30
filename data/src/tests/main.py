@@ -1,4 +1,11 @@
+
 from datetime import datetime
+
+
+# =================================
+# SEVERITY CLASSIFICATION
+# =================================
+
 def get_severity(score):
 
     if score >= 80:
@@ -12,97 +19,97 @@ def get_severity(score):
 
     else:
         return "LOW"
-# Open the log file
-file = open("data/logs.txt", "r")
 
-# Dictionaries and list to store information
+
+# =================================
+# INITIALIZE DATA STRUCTURES
+# =================================
+
 failed_times = {}
 port_attempts = {}
 suspicious_logins = []
 
-# Threat counters
 brute_force_count = 0
 port_scan_count = 0
 suspicious_login_count = 0
 
 
-# Read logs line by line
-for line in file:
-    parts = line.strip().split(",")
+# =================================
+# READ AND VALIDATE LOG FILE
+# =================================
 
-    if len(parts) != 5:
-        print("Invalid log skipped:", line.strip())
-        continue
+with open("data/logs.txt", "r") as file:
 
-    
-    try:
-        time = datetime.strptime(parts[0], "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        print("Invalid timestamp skipped:", parts[0])
-        continue
+    for line in file:
 
-    ip = parts[1]
-    username = parts[2]
-    event = parts[3]
-    value = parts[4]
+        parts = line.strip().split(",")
 
-    if event not in ["LOGIN", "PORT_SCAN"]:
-        print("Invalid event skipped:", event)
-        continue
+        if len(parts) != 5:
+            print("Invalid log skipped:", line.strip())
+            continue
 
-    if event == "LOGIN" and value not in ["FAILED", "SUCCESS"]:
-        print("Invalid login value skipped:", value)
-        continue
-
-    if event == "PORT_SCAN":
         try:
-            port = int(value)
+            time = datetime.strptime(
+                parts[0], "%Y-%m-%d %H:%M:%S"
+            )
         except ValueError:
-            print("Invalid port skipped:", value)
+            print("Invalid timestamp skipped:", parts[0])
             continue
 
-        if port < 1 or port > 65535:
-            print("Invalid port skipped:", value)
+        ip = parts[1].strip()
+        username = parts[2].strip()
+        event = parts[3].strip()
+        value = parts[4].strip()
+
+        if not ip:
+            print("Invalid IP skipped")
             continue
 
-    # -------------------------------
-    # Brute-force detection data
-    # -------------------------------
-    if event == "LOGIN" and value == "FAILED":
+        if event not in ["LOGIN", "PORT_SCAN"]:
+            print("Invalid event skipped:", event)
+            continue
 
-        if ip not in failed_times:
-            failed_times[ip] = []
+        if event == "LOGIN" and value not in ["FAILED", "SUCCESS"]:
+            print("Invalid login value skipped:", value)
+            continue
 
-        failed_times[ip].append(time)
+        if event == "PORT_SCAN":
 
-    # -------------------------------
-    # Port-scan detection data
-    # -------------------------------
-    elif event == "PORT_SCAN":
+            try:
+                port = int(value)
+            except ValueError:
+                print("Invalid port skipped:", value)
+                continue
 
-        if ip not in port_attempts:
-            port_attempts[ip] = []
+            if port < 1 or port > 65535:
+                print("Invalid port skipped:", value)
+                continue
 
-        port_attempts[ip].append(value)
+        # Failed login collection
+        if event == "LOGIN" and value == "FAILED":
 
-    # -------------------------------
-    # Suspicious login detection data
-    # -------------------------------
-    if event == "LOGIN" and value == "SUCCESS":
+            if ip not in failed_times:
+                failed_times[ip] = []
 
-        hour = time.hour
+            failed_times[ip].append(time)
 
-        # Login between 12 AM and 5 AM
-        if hour >= 0 and hour < 5:
-            suspicious_logins.append((time, ip, username))
+        # Port scan collection
+        elif event == "PORT_SCAN":
 
+            if ip not in port_attempts:
+                port_attempts[ip] = []
 
-# Close the log file
-file.close()
+            port_attempts[ip].append(port)
+
+        # Suspicious login collection
+        if event == "LOGIN" and value == "SUCCESS":
+
+            if 0 <= time.hour < 5:
+                suspicious_logins.append((time, ip, username))
 
 
 # =================================
-# Brute-force detection
+# BRUTE FORCE DETECTION
 # =================================
 
 print("BRUTE FORCE DETECTION")
@@ -110,18 +117,20 @@ print("----------------------")
 
 for ip in failed_times:
 
-    times = failed_times[ip]
+    times = sorted(failed_times[ip])
 
     for i in range(len(times)):
 
-        count = 1
+        count = 0
 
-        for j in range(i + 1, len(times)):
+        for j in range(i, len(times)):
 
-            difference = times[j] - times[i]
+            difference = (times[j] - times[i]).total_seconds()
 
-            if difference.total_seconds() <= 60:
+            if difference <= 60:
                 count += 1
+            else:
+                break
 
         if count >= 3:
 
@@ -145,9 +154,9 @@ for ip in failed_times:
 
             break
 
-    
+
 # =================================
-# Port-scan detection
+# PORT SCAN DETECTION
 # =================================
 
 print("PORT SCAN DETECTION")
@@ -155,7 +164,7 @@ print("-------------------")
 
 for ip in port_attempts:
 
-    ports = port_attempts[ip]
+    ports = sorted(set(port_attempts[ip]))
 
     if len(ports) >= 5:
 
@@ -180,7 +189,7 @@ for ip in port_attempts:
 
 
 # =================================
-# Suspicious login detection
+# SUSPICIOUS LOGIN DETECTION
 # =================================
 
 print("SUSPICIOUS LOGIN DETECTION")
@@ -201,7 +210,7 @@ for login in suspicious_logins:
     print("Username:", username)
     print("Risk Score:", score, "/100")
     print("Severity:", severity)
-    print()   
+    print()
 
 
 # =================================
@@ -227,7 +236,6 @@ else:
     print("Security Status: THREATS DETECTED")
 
 
-
 # =================================
 # SAVE THREAT REPORT
 # =================================
@@ -246,3 +254,5 @@ with open("data/report.txt", "w") as report:
         report.write("Security Status: SAFE\n")
     else:
         report.write("Security Status: THREATS DETECTED\n")
+
+print("\nThreat report saved successfully!")
